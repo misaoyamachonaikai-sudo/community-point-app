@@ -151,6 +151,22 @@
   #onboarding-skip { background: none; border: none; color: var(--ink-soft); font-size: 0.78rem;
     font-family: inherit; cursor: pointer; margin-top: 14px; text-decoration: underline; }
 
+  /* 対面での景品交換(役員の前で確定する画面) */
+  #redeem-overlay { display: none; position: fixed; inset: 0; background: rgba(21,20,15,0.72); z-index: 1000;
+    align-items: center; justify-content: center; padding: 20px; }
+  #redeem-overlay.open { display: flex; }
+  .redeem-card { background: var(--paper); border-radius: 16px; max-width: 400px; width: 100%;
+    padding: 28px 24px 22px; text-align: center; box-shadow: 0 18px 40px rgba(0,0,0,0.3); }
+  .redeem-title { font-family: 'Zen Old Mincho', serif; font-weight: 900; font-size: 1.2rem; margin: 0 0 10px; }
+  .redeem-note { font-size: 0.88rem; line-height: 1.8; color: var(--ink-soft); margin: 0 0 8px; }
+  .redeem-item { font-family: 'Zen Old Mincho', serif; font-weight: 900; font-size: 1.6rem; margin: 10px 0 2px; line-height: 1.3; word-break: break-all; }
+  .redeem-pts { font-weight: 700; color: var(--ink-soft); margin: 0 0 14px; }
+  .redeem-done-box { background: var(--plus-bg); color: var(--plus); border-radius: 12px; padding: 18px 14px; margin: 4px 0 6px; }
+  .redeem-done-box .redeem-done-title { font-family: 'Zen Old Mincho', serif; font-weight: 900; font-size: 1.3rem; margin: 0 0 4px; }
+  .redeem-done-box .redeem-meta { font-size: 0.82rem; margin: 4px 0 0; }
+  .redeem-actions { display: flex; gap: 10px; }
+  .redeem-actions button { flex: 1; }
+
   a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -164,13 +180,38 @@
   <div class="mountain-band" aria-hidden="true">
     <svg viewBox="0 0 800 230" preserveAspectRatio="none">
       <defs>
-        <linearGradient id="sunGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#E7735A"/>
-          <stop offset="55%" stop-color="#F0A57C"/>
-          <stop offset="100%" stop-color="#F8D9B8"/>
-        </linearGradient>
+        <radialGradient id="sunGlow" cx="340" cy="106" r="150" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#FFD9A0" stop-opacity="0.85"/>
+          <stop offset="55%" stop-color="#FFD9A0" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#FFD9A0" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="sunGrad" cx="340" cy="90" r="74" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#FFE9A8"/>
+          <stop offset="45%" stop-color="#FDB863"/>
+          <stop offset="100%" stop-color="#EE7A55"/>
+        </radialGradient>
       </defs>
-      <circle cx="340" cy="140" r="110" fill="url(#sunGrad)"/>
+      <circle cx="340" cy="106" r="150" fill="url(#sunGlow)"/>
+      <g stroke="#F4A261" stroke-width="6" stroke-linecap="round" opacity="0.95">
+        <line x1="260.2" y1="100.4" x2="238.2" y2="98.9"/>
+        <line x1="262.6" y1="85.6" x2="251.0" y2="82.6"/>
+        <line x1="267.8" y1="71.6" x2="247.9" y2="62.1"/>
+        <line x1="275.5" y1="58.7" x2="265.8" y2="51.6"/>
+        <line x1="285.4" y1="47.5" x2="270.4" y2="31.4"/>
+        <line x1="297.3" y1="38.3" x2="290.9" y2="28.2"/>
+        <line x1="310.7" y1="31.6" x2="302.6" y2="11.1"/>
+        <line x1="325.1" y1="27.4" x2="322.8" y2="15.6"/>
+        <line x1="340.0" y1="26.0" x2="340.0" y2="4.0"/>
+        <line x1="354.9" y1="27.4" x2="357.2" y2="15.6"/>
+        <line x1="369.3" y1="31.6" x2="377.4" y2="11.1"/>
+        <line x1="382.7" y1="38.3" x2="389.1" y2="28.2"/>
+        <line x1="394.6" y1="47.5" x2="409.6" y2="31.4"/>
+        <line x1="404.5" y1="58.7" x2="414.2" y2="51.6"/>
+        <line x1="412.2" y1="71.6" x2="432.1" y2="62.1"/>
+        <line x1="417.4" y1="85.6" x2="429.0" y2="82.6"/>
+        <line x1="419.8" y1="100.4" x2="441.8" y2="98.9"/>
+      </g>
+      <circle cx="340" cy="106" r="68" fill="url(#sunGrad)"/>
       <path d="M0,110 C40,95 60,80 90,85 C120,90 140,55 170,50 C200,45 220,65 250,60 C280,55 300,75 340,95 C380,90 400,60 430,55 C460,50 480,70 510,60 C540,50 555,32 580,30 C610,28 630,45 660,42 C690,39 710,55 740,60 C765,64 785,72 800,80 L800,230 L0,230 Z" fill="#DCEFE4"/>
       <path d="M0,140 C35,128 65,110 95,118 C125,126 145,95 175,90 C205,85 225,105 255,100 C285,95 305,118 340,125 C378,120 398,92 428,88 C458,84 478,102 508,95 C538,88 552,68 578,65 C608,62 628,80 658,76 C688,72 708,90 738,95 C765,99 785,105 800,110 L800,230 L0,230 Z" fill="#B7E0CD"/>
       <path d="M0,170 C38,160 68,145 98,150 C128,155 148,125 178,120 C208,115 228,132 258,128 C288,124 308,145 350,150 C385,146 405,120 432,115 C458,110 478,128 505,120 C535,112 550,95 575,98 C605,101 625,115 655,112 C685,109 705,128 735,132 C762,136 782,142 800,140 L800,230 L0,230 Z" fill="#8FC7AE"/>
@@ -230,7 +271,7 @@
       <input id="reg-password" type="password" placeholder="英字+数字を含む6文字以上">
       <label for="reg-password2">パスワード(確認)</label>
       <input id="reg-password2" type="password" placeholder="もう一度入力">
-      <p class="hint">お名前はこの画面では入力しません。登録すると会員番号が発行されるので、そのあとの案内にしたがって氏名の登録をお願いします。パスワードは活動を記録するときに「本人確認」として毎回使います。</p>
+      <p class="hint">お名前はこの画面では入力しません。登録すると会員番号が発行されます。パスワードは活動を記録するときに「本人確認」として毎回使います。</p>
       <button class="btn mint" id="register-btn">登録する</button>
     </div>
   </main>
@@ -284,12 +325,12 @@
       <div class="balance-card"><p class="label">現在のポイント残高</p><div class="value" id="balance-catalog">0<span>pt</span></div></div>
       <div class="card">
         <h2>ポイント交換リスト</h2>
-        <p class="hint" style="margin-top:-6px;margin-bottom:14px;">景品をタップすると交換を申請できます。</p>
+        <p class="hint" id="catalog-hint" style="margin-top:-6px;margin-bottom:14px;">景品との交換は、総会などの対面の場で受け付けます。</p>
         <div id="catalog-list"><div class="empty">まだ交換できる景品はありません</div></div>
       </div>
       <div class="card">
-        <p class="sub-heading">あなたの申請状況</p>
-        <div id="my-requests-list" class="scroll-list"><div class="empty">申請はまだありません</div></div>
+        <p class="sub-heading">あなたの交換の記録</p>
+        <div id="my-requests-list" class="scroll-list"><div class="empty">交換の記録はまだありません</div></div>
       </div>
     </section>
 
@@ -302,6 +343,11 @@
     </section>
 
     <section id="settings">
+      <div class="card" id="nameform-card" style="display:none;">
+        <h2>氏名の登録(任意)</h2>
+        <p class="hint" style="margin-top:0;">氏名の登録は必須ではありません。景品は総会などの場で直接お渡しするため、登録しなくてもポイントの記録や交換をご利用いただけます。町内会から案内があった場合など、必要なときだけご利用ください。</p>
+        <a class="btn ghost" id="nameform-card-link" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;">氏名登録フォームを開く</a>
+      </div>
       <div class="card">
         <h2>メールアドレス</h2>
         <label for="profile-email">メールアドレス</label>
@@ -376,6 +422,32 @@
   </main>
 </div>
 
+<div id="redeem-overlay">
+  <div class="redeem-card">
+    <div id="redeem-stage-confirm">
+      <p class="redeem-title">景品との交換</p>
+      <p class="redeem-note">役員の方に、この画面を見せてから押してください。</p>
+      <p class="redeem-item" id="redeem-confirm-item"></p>
+      <p class="redeem-pts" id="redeem-confirm-pts"></p>
+      <p class="redeem-note">「交換を確定する」を押すと、ポイントが引かれます。取り消しはできません。</p>
+      <div id="redeem-confirm-status"></div>
+      <div class="redeem-actions">
+        <button class="btn ghost" id="redeem-cancel-btn">やめる</button>
+        <button class="btn mint" id="redeem-confirm-btn">交換を確定する</button>
+      </div>
+    </div>
+    <div id="redeem-stage-done" style="display:none;">
+      <div class="redeem-done-box">
+        <p class="redeem-done-title">交換しました</p>
+        <p class="redeem-item" id="redeem-done-item" style="margin-top:4px;"></p>
+        <p class="redeem-meta" id="redeem-done-meta"></p>
+      </div>
+      <p class="redeem-note">この画面を役員の方に見せて、景品を受け取ってください。</p>
+      <button class="btn" id="redeem-close-btn">閉じる</button>
+    </div>
+  </div>
+</div>
+
 <div id="scanner-overlay">
   <video id="qr-video" autoplay muted playsinline></video>
   <canvas id="qr-canvas" style="display:none;"></canvas>
@@ -408,6 +480,10 @@ const AUTH_KEY = 'townPointAuth';
 let log = [];
 let catalog = [];
 let nameFormUrl = '';
+let nameFormRequired = false;   // 氏名登録フォームを必須にするか(管理画面の設定。初期値=任意)
+let redeemMode = 'closed';      // 'closed'=受付なし / 'inperson'=対面でその場で確定 / 'request'=申請方式
+let redeemTarget = null;        // 対面交換の確認画面に出している景品
+let redeemRequestId = null;     // 二重に引かれないための、1回の交換ごとの一意のID
 let redemptions = [];
 let pendingToken = null;
 let videoStream = null;
@@ -444,6 +520,18 @@ async function withRetry_(fn) {
   }
 }
 
+// 大勢が同時に記録して混み合い、サーバーが「混み合っています(busy)」と返したときは、
+// 少し待って自動でやり直す(最大4回)。busyのときは、サーバーはまだ何も書き込んでいないので、やり直しても二重にはならない。
+async function postWithBusyRetry_(payload, onWait) {
+  let res = await apiPost(payload);
+  for (let i = 0; i < 3 && res && res.error === 'busy'; i++) {
+    if (onWait) onWait();
+    await new Promise(r => setTimeout(r, 1000 + Math.random() * 1500));
+    res = await apiPost(payload);
+  }
+  return res;
+}
+
 function loadAuth() {
   try {
     const raw = localStorage.getItem(AUTH_KEY);
@@ -465,9 +553,31 @@ async function loadPublicData() {
     const data = await withRetry_(() => apiGet());
     catalog = data.catalog || [];
     nameFormUrl = data.nameFormUrl || '';
+    nameFormRequired = !!data.nameFormRequired;
+    redeemMode = data.redeemMode || 'closed';
   } catch (e) {
     document.getElementById('register-status').innerHTML = '<div class="banner warn">通信に失敗しました。WEB_APP_URLの設定をご確認ください。</div>';
   }
+}
+// ログイン後に、管理者が変えた設定(交換の受付方式・景品リスト)を最新にする。失敗しても今の表示のまま続ける。
+async function refreshPublicData_() {
+  try {
+    const data = await apiGet();
+    catalog = data.catalog || catalog;
+    nameFormUrl = data.nameFormUrl || '';
+    nameFormRequired = !!data.nameFormRequired;
+    redeemMode = data.redeemMode || 'closed';
+    renderCatalog();
+    renderNameFormCard_();
+  } catch (e) { /* 通信失敗時は前回の内容のまま */ }
+}
+// 設定タブの「氏名の登録(任意)」。氏名フォームのURLが設定されているときだけ表示する。
+function renderNameFormCard_() {
+  const card = document.getElementById('nameform-card');
+  if (!card) return;
+  const url = auth ? buildNameFormUrl(auth.number) : '';
+  card.style.display = url ? 'block' : 'none';
+  document.getElementById('nameform-card-link').href = url || '#';
 }
 async function loadMyData() {
   if (!auth) return;
@@ -508,21 +618,38 @@ function renderRecentEarns() {
 
 function renderCatalog() {
   const el = document.getElementById('catalog-list');
+  const hintEl = document.getElementById('catalog-hint');
+  const hints = {
+    closed: '景品との交換は、総会などの対面の場で受け付けます。受付が始まると、ここから交換できます。',
+    inperson: '交換は、役員の前でこの画面を操作して行います。景品をタップして「交換する」を押してください。',
+    request: '景品をタップすると交換を申請できます。'
+  };
+  hintEl.textContent = hints[redeemMode] || hints.closed;
   if (catalog.length === 0) { el.innerHTML = '<div class="empty">まだ交換できる景品はありません</div>'; return; }
   const bal = currentBalance() - pendingPoints();
-  el.innerHTML = catalog.map(c => `
+  el.innerHTML = catalog.map(c => {
+    let action;
+    if (bal < Number(c.points)) {
+      action = `<p class="hint error" style="margin-top:0;">あと ${Number(c.points) - bal}pt 必要です。</p>`;
+    } else if (redeemMode === 'inperson') {
+      action = `<button class="btn mint" data-inperson="${c.id}" style="margin-top:12px;">交換する(役員の前で)</button>`;
+    } else if (redeemMode === 'request') {
+      action = `<button class="btn mint" data-request="${c.id}" style="margin-top:12px;">交換を申請する</button>`;
+    } else {
+      action = `<p class="hint" style="margin-top:0;">交換の受付が始まるまでお待ちください。</p>`;
+    }
+    return `
     <div class="catalog-item" data-id="${c.id}">
       <button class="catalog-item-btn" data-toggle="${c.id}">
         <span>${escapeHtml(c.label)}</span>
         <span class="pt-tag">${c.points}pt</span>
       </button>
       <div class="catalog-item-panel" id="panel-${c.id}">
-        ${bal >= Number(c.points)
-          ? `<button class="btn mint" data-request="${c.id}" style="margin-top:12px;">交換を申請する</button>`
-          : `<p class="hint error" style="margin-top:0;">ポイントが足りていません。</p>`}
+        ${action}
         <div id="redeem-status-${c.id}"></div>
       </div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 
   el.querySelectorAll('[data-toggle]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -530,6 +657,9 @@ function renderCatalog() {
       document.querySelectorAll('.catalog-item-panel').forEach(p => { if (p.id !== 'panel-' + id) p.classList.remove('open'); });
       document.getElementById('panel-' + id).classList.toggle('open');
     });
+  });
+  el.querySelectorAll('[data-inperson]').forEach(btn => {
+    btn.addEventListener('click', () => openRedeemConfirm(btn.dataset.inperson));
   });
   el.querySelectorAll('[data-request]').forEach(btn => {
     btn.addEventListener('click', async () => {
@@ -546,6 +676,9 @@ function renderCatalog() {
           statusEl.innerHTML = '<p class="hint error">ポイントが足りていません。</p>';
         } else if (res.error === 'member_password') {
           statusEl.innerHTML = '<p class="hint error">パスワードが違います。</p>';
+        } else if (res.error === 'redeem_not_request_mode') {
+          statusEl.innerHTML = '<p class="hint error">現在、この方法での交換は受け付けていません。</p>';
+          refreshPublicData_();
         } else {
           statusEl.innerHTML = '<p class="hint error">申請に失敗しました。</p>';
         }
@@ -558,10 +691,77 @@ function renderCatalog() {
   });
 }
 
+// ---- 対面での景品交換(役員の前で押して、その場で確定) ----
+function newRequestId_() {
+  try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* 下の方法に切り替える */ }
+  return 'r-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+}
+function openRedeemConfirm(id) {
+  const item = catalog.find(c => String(c.id) === String(id));
+  if (!item) return;
+  redeemTarget = item;
+  redeemRequestId = newRequestId_(); // 通信が切れて押し直しても、同じIDなので二重には引かれない
+  document.getElementById('redeem-confirm-item').textContent = item.label;
+  document.getElementById('redeem-confirm-pts').textContent = item.points + 'pt と交換';
+  document.getElementById('redeem-confirm-status').innerHTML = '';
+  document.getElementById('redeem-confirm-btn').disabled = false;
+  document.getElementById('redeem-stage-confirm').style.display = 'block';
+  document.getElementById('redeem-stage-done').style.display = 'none';
+  document.getElementById('redeem-overlay').classList.add('open');
+}
+function closeRedeemOverlay() {
+  document.getElementById('redeem-overlay').classList.remove('open');
+  redeemTarget = null;
+  redeemRequestId = null;
+}
+function formatJstDateTime_(iso) {
+  const d = iso ? new Date(iso) : new Date();
+  return new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(isNaN(d) ? new Date() : d);
+}
+document.getElementById('redeem-cancel-btn').addEventListener('click', closeRedeemOverlay);
+document.getElementById('redeem-close-btn').addEventListener('click', () => { closeRedeemOverlay(); switchTab('catalog'); });
+document.getElementById('redeem-confirm-btn').addEventListener('click', async () => {
+  if (!redeemTarget || !auth) return;
+  const btn = document.getElementById('redeem-confirm-btn');
+  const statusEl = document.getElementById('redeem-confirm-status');
+  btn.disabled = true;
+  statusEl.innerHTML = '<p class="hint">処理しています…</p>';
+  try {
+    const res = await postWithBusyRetry_({ action: 'redeemInPerson', number: auth.number, memberPassword: auth.password, catalogId: redeemTarget.id, requestId: redeemRequestId },
+      () => { statusEl.innerHTML = '<p class="hint">混み合っています。自動でやり直しています…</p>'; });
+    if (res.ok) {
+      document.getElementById('redeem-done-item').textContent = res.label || redeemTarget.label;
+      document.getElementById('redeem-done-meta').innerHTML =
+        'No.' + auth.number + ' ・ ' + escapeHtml(formatJstDateTime_(res.redeemedAt)) + '<br>' + res.points + 'pt 使用 ・ 残り ' + res.balance + 'pt';
+      document.getElementById('redeem-stage-confirm').style.display = 'none';
+      document.getElementById('redeem-stage-done').style.display = 'block';
+      loadMyData();
+      return;
+    }
+    if (res.error === 'insufficient_points') {
+      statusEl.innerHTML = '<p class="hint error">ポイントが足りていません。</p>';
+    } else if (res.error === 'member_password') {
+      statusEl.innerHTML = '<p class="hint error">本人確認に失敗しました。いったんログアウトして、ログインし直してください。</p>';
+    } else if (res.error === 'redeem_closed' || res.error === 'redeem_wrong_mode') {
+      statusEl.innerHTML = '<p class="hint error">現在、この方法での交換は受け付けていません。</p>';
+      refreshPublicData_();
+    } else if (res.error === 'busy') {
+      statusEl.innerHTML = '<p class="hint error">混み合っています。もう一度押してください(二重には引かれません)。</p>';
+    } else {
+      statusEl.innerHTML = '<p class="hint error">交換に失敗しました。もう一度お試しください。</p>';
+    }
+    btn.disabled = false;
+  } catch (e) {
+    // 通信が切れた場合、サーバー側で処理済みの可能性もある。同じIDで押し直せば、二重には引かれない。
+    statusEl.innerHTML = '<p class="hint error">通信に失敗しました。もう一度「交換を確定する」を押してください(二重には引かれません)。</p>';
+    btn.disabled = false;
+  }
+});
+
 function renderMyRequests() {
   const el = document.getElementById('my-requests-list');
   const mine = [...redemptions].sort((a, b) => (b.requestedAt || '').localeCompare(a.requestedAt || ''));
-  if (mine.length === 0) { el.innerHTML = '<div class="empty">申請はまだありません</div>'; return; }
+  if (mine.length === 0) { el.innerHTML = '<div class="empty">交換の記録はまだありません</div>'; return; }
   const statusLabel = { pending: '申請済み', done: '受け取り済み', rejected: '却下' };
   el.innerHTML = mine.map(r => `
     <div class="list-entry">
@@ -598,6 +798,7 @@ function showApp() {
   document.getElementById('app-wrap').style.display = 'block';
   document.getElementById('auth-indicator').textContent = 'No.' + auth.number;
   document.getElementById('profile-email').value = auth.email;
+  renderNameFormCard_();
   renderAppData();
   loadMyData();
   maybeShowOnboarding();
@@ -625,7 +826,8 @@ function showNameFormGate() {
 function applyMemberData_(res) {
   log = res.log || [];
   redemptions = res.redemptions || [];
-  if (!nameFormUrl || res.nameRegistered) { showApp(); } else { showNameFormGate(); }
+  // 氏名登録フォームは「必須」に設定されているときだけ、アプリ本体の前に案内画面を挟む(初期値は任意)
+  if (!nameFormUrl || !nameFormRequired || res.nameRegistered) { showApp(); } else { showNameFormGate(); }
 }
 document.getElementById('nameform-gate-check-btn').addEventListener('click', async () => {
   const hint = document.getElementById('nameform-gate-hint');
@@ -664,7 +866,7 @@ const onboardingSteps = [
   {
     icon: '<svg viewBox="0 0 64 64"><path d="M10 26h44v28a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V26z" fill="none" stroke="#15140F" stroke-width="3.6"/><rect x="6" y="16" width="52" height="12" rx="2" fill="none" stroke="#15140F" stroke-width="3.6"/><path d="M32 16v42M32 16c-4-10-20-10-16-2 2 4 9 4 16 2zM32 16c4-10 20-10 16-2-2 4-9 4-16 2z" fill="none" stroke="#15140F" stroke-width="3.2" stroke-linejoin="round"/></svg>',
     title: '貯めたポイントを景品と交換',
-    text: '「交換リスト」タブから、貯めたポイントで交換できる景品を選んで申請できます。<br><br>申請後、係の人が確認して手渡ししてくれます。'
+    text: '貯めたポイントは、総会などの場で景品と交換できます。<br><br>「交換リスト」タブで景品を選び、役員の前で「交換を確定する」を押すと、その場で交換が完了します。'
   },
   {
     icon: '<svg viewBox="0 0 64 64"><circle cx="32" cy="34" r="22" fill="none" stroke="#15140F" stroke-width="3.6"/><path d="M32 20v14l10 6" fill="none" stroke="#15140F" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -965,7 +1167,7 @@ document.getElementById('register-btn').addEventListener('click', async () => {
       document.getElementById('reg-password').value = '';
       document.getElementById('reg-password2').value = '';
       nameFormGateOpened = false;
-      if (buildNameFormUrl(res.number)) {
+      if (nameFormRequired && buildNameFormUrl(res.number)) {
         showNameFormGate();
       } else {
         showApp();
@@ -1002,7 +1204,8 @@ document.getElementById('add-earn-btn').addEventListener('click', async () => {
   const btn = document.getElementById('add-earn-btn');
   btn.disabled = true;
   try {
-    const res = await apiPost({ action: 'addEarn', number: auth.number, memberPassword: auth.password, token: pendingToken, date });
+    const res = await postWithBusyRetry_({ action: 'addEarn', number: auth.number, memberPassword: auth.password, token: pendingToken, date },
+      () => { statusEl.innerHTML = '<div class="banner">混み合っています。自動でやり直しています…</div>'; });
     if (res.ok) {
       pendingToken = null;
       document.getElementById('earn-withqr').style.display = 'none';
@@ -1016,6 +1219,8 @@ document.getElementById('add-earn-btn').addEventListener('click', async () => {
       statusEl.innerHTML = '<div class="banner warn">このQRコードは無効です(有効期限切れの可能性があります)。もう一度スキャンし直してください。</div>';
     } else if (res.error === 'already_claimed') {
       statusEl.innerHTML = '<div class="banner warn">このQRコードではすでに記録済みです。</div>';
+    } else if (res.error === 'busy') {
+      statusEl.innerHTML = '<div class="banner warn">混み合っていて記録できませんでした。少し待ってから、もう一度「ポイントを記録する」を押してください。</div>';
     } else {
       statusEl.innerHTML = '<div class="banner warn">記録に失敗しました。</div>';
     }
@@ -1199,6 +1404,8 @@ document.querySelectorAll('nav button[data-tab]').forEach(btn => {
 function switchTab(tab) {
   document.querySelectorAll('nav button[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.querySelectorAll('main section').forEach(s => s.classList.toggle('active', s.id === tab));
+  // 総会の場で受付方式が切り替わった直後でも、タブを開けば最新の状態になるようにする
+  if ((tab === 'catalog' || tab === 'settings') && auth) refreshPublicData_();
 }
 
 (async function init() {
