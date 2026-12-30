@@ -103,9 +103,7 @@
   .list-pt.earn { color: var(--plus); }
   .list-pt.redeem { color: var(--minus); }
   .status-tag { font-size: 0.68rem; font-weight: 700; padding: 3px 8px; border-radius: 20px; white-space: nowrap; }
-  .status-tag.pending { background: var(--pending-bg); color: var(--pending); }
   .status-tag.done { background: var(--plus-bg); color: var(--plus); }
-  .status-tag.rejected { background: var(--minus-bg); color: var(--minus); }
 
   .empty { color: var(--ink-faint); font-size: 0.82rem; text-align: center; padding: 22px 0; }
 
@@ -219,6 +217,14 @@
     </svg>
   </div>
 </header>
+
+<div id="boot-splash" style="display:none;">
+  <main>
+    <div class="card" style="text-align:center;padding:36px 20px;">
+      <p class="hint" style="margin:0;font-size:0.9rem;">ログインを確認しています…</p>
+    </div>
+  </main>
+</div>
 
 <div id="gate-wrap">
   <main>
@@ -343,11 +349,6 @@
     </section>
 
     <section id="settings">
-      <div class="card" id="nameform-card" style="display:none;">
-        <h2>氏名の登録(任意)</h2>
-        <p class="hint" style="margin-top:0;">氏名の登録は必須ではありません。景品は総会などの場で直接お渡しするため、登録しなくてもポイントの記録や交換をご利用いただけます。町内会から案内があった場合など、必要なときだけご利用ください。</p>
-        <a class="btn ghost" id="nameform-card-link" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;">氏名登録フォームを開く</a>
-      </div>
       <div class="card">
         <h2>メールアドレス</h2>
         <label for="profile-email">メールアドレス</label>
@@ -406,22 +407,6 @@
   </main>
 </div>
 
-<div id="nameform-gate" style="display:none;">
-  <div class="auth-bar">
-    <span id="nameform-gate-indicator">会員番号</span>
-    <button id="nameform-gate-logout-btn">ログアウト</button>
-  </div>
-  <main style="max-width:480px;margin:0 auto;padding:30px 20px;">
-    <div class="card" style="text-align:center;">
-      <h2>あと一歩です</h2>
-      <p class="hint" style="margin-top:0;">会員番号 <b id="nameform-gate-number"></b> の氏名登録がまだ確認できていません。下のボタンからGoogleフォームで氏名を送信し、送信できたら「確認する」を押してください。</p>
-      <a class="btn" id="nameform-gate-link" href="#" target="_blank" rel="noopener" style="display:block;margin:18px 0 10px;">氏名登録フォームを開く</a>
-      <button class="btn ghost" id="nameform-gate-check-btn" style="width:100%;">登録できたか確認する</button>
-      <p class="hint" id="nameform-gate-hint"></p>
-    </div>
-  </main>
-</div>
-
 <div id="redeem-overlay">
   <div class="redeem-card">
     <div id="redeem-stage-confirm">
@@ -474,14 +459,12 @@
 
 <script>
 // ここに、GASの「ウェブアプリのURL」を貼り付けてください
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzFM65bEL3PBsfU8ZUgqL5v9lfUwZ8BNcdsS0yszfSs-3nf8o5jpHJ_Z7TB9gC6rcY6/exec';
+const WEB_APP_URL = 'https://script.google.com/macros/s/(ここは確認用に伏せています)/exec';
 const AUTH_KEY = 'townPointAuth';
 
 let log = [];
 let catalog = [];
-let nameFormUrl = '';
-let nameFormRequired = false;   // 氏名登録フォームを必須にするか(管理画面の設定。初期値=任意)
-let redeemMode = 'closed';      // 'closed'=受付なし / 'inperson'=対面でその場で確定 / 'request'=申請方式
+let redeemMode = 'closed';      // 'closed'=受付なし / 'inperson'=対面でその場で確定
 let redeemTarget = null;        // 対面交換の確認画面に出している景品
 let redeemRequestId = null;     // 二重に引かれないための、1回の交換ごとの一意のID
 let redemptions = [];
@@ -544,16 +527,11 @@ function clearAuth() { auth = null; localStorage.removeItem(AUTH_KEY); }
 function currentBalance() {
   return log.reduce((sum, e) => sum + (e.type === 'earn' ? Number(e.points) : -Number(e.points)), 0);
 }
-function pendingPoints() {
-  return redemptions.reduce((sum, r) => sum + (r.status === 'pending' ? Number(r.points) : 0), 0);
-}
 
 async function loadPublicData() {
   try {
     const data = await withRetry_(() => apiGet());
     catalog = data.catalog || [];
-    nameFormUrl = data.nameFormUrl || '';
-    nameFormRequired = !!data.nameFormRequired;
     redeemMode = data.redeemMode || 'closed';
   } catch (e) {
     document.getElementById('register-status').innerHTML = '<div class="banner warn">通信に失敗しました。WEB_APP_URLの設定をご確認ください。</div>';
@@ -564,20 +542,9 @@ async function refreshPublicData_() {
   try {
     const data = await apiGet();
     catalog = data.catalog || catalog;
-    nameFormUrl = data.nameFormUrl || '';
-    nameFormRequired = !!data.nameFormRequired;
     redeemMode = data.redeemMode || 'closed';
     renderCatalog();
-    renderNameFormCard_();
   } catch (e) { /* 通信失敗時は前回の内容のまま */ }
-}
-// 設定タブの「氏名の登録(任意)」。氏名フォームのURLが設定されているときだけ表示する。
-function renderNameFormCard_() {
-  const card = document.getElementById('nameform-card');
-  if (!card) return;
-  const url = auth ? buildNameFormUrl(auth.number) : '';
-  card.style.display = url ? 'block' : 'none';
-  document.getElementById('nameform-card-link').href = url || '#';
 }
 async function loadMyData() {
   if (!auth) return;
@@ -592,9 +559,7 @@ async function loadMyData() {
 }
 
 function renderAppData() {
-  // 申請中(まだ確認・お渡しが済んでいない)交換分は、二重に使えないようあらかじめ差し引いて表示する。
-  // こうすることで「ポイントを使ったのに残高が減らない」という見え方をなくす。
-  const bal = currentBalance() - pendingPoints();
+  const bal = currentBalance();
   ['balance-earn', 'balance-catalog', 'balance-history'].forEach(id => {
     document.getElementById(id).innerHTML = bal + '<span>pt</span>';
   });
@@ -621,20 +586,17 @@ function renderCatalog() {
   const hintEl = document.getElementById('catalog-hint');
   const hints = {
     closed: '景品との交換は、総会などの対面の場で受け付けます。受付が始まると、ここから交換できます。',
-    inperson: '交換は、役員の前でこの画面を操作して行います。景品をタップして「交換する」を押してください。',
-    request: '景品をタップすると交換を申請できます。'
+    inperson: '交換は、役員の前でこの画面を操作して行います。景品をタップして「交換する」を押してください。'
   };
   hintEl.textContent = hints[redeemMode] || hints.closed;
   if (catalog.length === 0) { el.innerHTML = '<div class="empty">まだ交換できる景品はありません</div>'; return; }
-  const bal = currentBalance() - pendingPoints();
+  const bal = currentBalance();
   el.innerHTML = catalog.map(c => {
     let action;
     if (bal < Number(c.points)) {
       action = `<p class="hint error" style="margin-top:0;">あと ${Number(c.points) - bal}pt 必要です。</p>`;
     } else if (redeemMode === 'inperson') {
       action = `<button class="btn mint" data-inperson="${c.id}" style="margin-top:12px;">交換する(役員の前で)</button>`;
-    } else if (redeemMode === 'request') {
-      action = `<button class="btn mint" data-request="${c.id}" style="margin-top:12px;">交換を申請する</button>`;
     } else {
       action = `<p class="hint" style="margin-top:0;">交換の受付が始まるまでお待ちください。</p>`;
     }
@@ -660,34 +622,6 @@ function renderCatalog() {
   });
   el.querySelectorAll('[data-inperson]').forEach(btn => {
     btn.addEventListener('click', () => openRedeemConfirm(btn.dataset.inperson));
-  });
-  el.querySelectorAll('[data-request]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const id = btn.dataset.request;
-      const statusEl = document.getElementById('redeem-status-' + id);
-      btn.disabled = true;
-      try {
-        const res = await apiPost({ action: 'requestRedeem', number: auth.number, memberPassword: auth.password, catalogId: id });
-        if (res.ok) {
-          statusEl.innerHTML = '<div class="success-pill">' + successIcon() + '<span>交換を申請しました。</span></div>';
-          setTimeout(() => { if (statusEl.innerHTML.indexOf('交換を申請しました') !== -1) statusEl.innerHTML = ''; }, 5000);
-          await loadMyData();
-        } else if (res.error === 'insufficient_points') {
-          statusEl.innerHTML = '<p class="hint error">ポイントが足りていません。</p>';
-        } else if (res.error === 'member_password') {
-          statusEl.innerHTML = '<p class="hint error">パスワードが違います。</p>';
-        } else if (res.error === 'redeem_not_request_mode') {
-          statusEl.innerHTML = '<p class="hint error">現在、この方法での交換は受け付けていません。</p>';
-          refreshPublicData_();
-        } else {
-          statusEl.innerHTML = '<p class="hint error">申請に失敗しました。</p>';
-        }
-      } catch (e) {
-        statusEl.innerHTML = '<p class="hint error">通信に失敗しました。</p>';
-      } finally {
-        btn.disabled = false;
-      }
-    });
   });
 }
 
@@ -760,15 +694,14 @@ document.getElementById('redeem-confirm-btn').addEventListener('click', async ()
 
 function renderMyRequests() {
   const el = document.getElementById('my-requests-list');
-  const mine = [...redemptions].sort((a, b) => (b.requestedAt || '').localeCompare(a.requestedAt || ''));
+  const mine = [...redemptions].sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''));
   if (mine.length === 0) { el.innerHTML = '<div class="empty">交換の記録はまだありません</div>'; return; }
-  const statusLabel = { pending: '申請済み', done: '受け取り済み', rejected: '却下' };
   el.innerHTML = mine.map(r => `
     <div class="list-entry">
-      <span><div>${escapeHtml(r.label)}</div><div class="list-sub">${(r.requestedAt || '').slice(0, 10)}</div></span>
+      <span><div>${escapeHtml(r.label)}</div><div class="list-sub">${(r.completedAt || '').slice(0, 10)}</div></span>
       <span style="display:flex;align-items:center;gap:8px;">
         <span class="list-pt">${r.points}pt</span>
-        <span class="status-tag ${r.status}">${statusLabel[r.status] || r.status}</span>
+        <span class="status-tag done">受け取り済み</span>
       </span>
     </div>`).join('');
 }
@@ -790,71 +723,26 @@ function renderLog() {
 function showGate() {
   document.getElementById('gate-wrap').style.display = 'block';
   document.getElementById('app-wrap').style.display = 'none';
-  document.getElementById('nameform-gate').style.display = 'none';
 }
 function showApp() {
   document.getElementById('gate-wrap').style.display = 'none';
-  document.getElementById('nameform-gate').style.display = 'none';
   document.getElementById('app-wrap').style.display = 'block';
   document.getElementById('auth-indicator').textContent = 'No.' + auth.number;
   document.getElementById('profile-email').value = auth.email;
-  renderNameFormCard_();
   renderAppData();
   loadMyData();
   maybeShowOnboarding();
 }
 
-let nameFormGateOpened = false;
-function showNameFormGate() {
-  document.getElementById('gate-wrap').style.display = 'none';
-  document.getElementById('app-wrap').style.display = 'none';
-  document.getElementById('nameform-gate').style.display = 'block';
-  document.getElementById('nameform-gate-indicator').textContent = 'No.' + auth.number;
-  document.getElementById('nameform-gate-number').textContent = 'No.' + auth.number;
-  const url = buildNameFormUrl(auth.number);
-  document.getElementById('nameform-gate-link').href = url || '#';
-  document.getElementById('nameform-gate-hint').textContent = '';
-  if (url && !nameFormGateOpened) {
-    nameFormGateOpened = true;
-    window.open(url, '_blank', 'noopener');
-  }
-}
-// ログイン・登録の直後に呼ぶ。氏名登録が確認できていなければ、アプリ本体の前に案内画面を挟む。
-// login/getMemberDataの結果(履歴・申請・氏名登録状況)をそのまま画面に反映する。
+// ログイン・登録の直後に呼ぶ。
+// login/getMemberDataの結果(履歴・交換の記録)をそのまま画面に反映する。
 // ログインのたびに別の通信(getMemberData)を発生させない(=速くする)ため、
 // login のレスポンスに含まれるこれらの情報をそのまま使う。
 function applyMemberData_(res) {
   log = res.log || [];
   redemptions = res.redemptions || [];
-  // 氏名登録フォームは「必須」に設定されているときだけ、アプリ本体の前に案内画面を挟む(初期値は任意)
-  if (!nameFormUrl || !nameFormRequired || res.nameRegistered) { showApp(); } else { showNameFormGate(); }
+  showApp();
 }
-document.getElementById('nameform-gate-check-btn').addEventListener('click', async () => {
-  const hint = document.getElementById('nameform-gate-hint');
-  const btn = document.getElementById('nameform-gate-check-btn');
-  btn.disabled = true;
-  hint.textContent = '確認しています…';
-  try {
-    const res = await apiPost({ action: 'getMemberData', number: auth.number, password: auth.password });
-    if (res.ok && res.nameRegistered) {
-      log = res.log || [];
-      redemptions = res.redemptions || [];
-      hint.textContent = '';
-      showApp();
-    } else {
-      hint.textContent = 'まだ確認できませんでした。フォームを送信してから、もう一度お試しください。';
-    }
-  } catch (e) {
-    hint.textContent = '通信に失敗しました。時間をおいて再度お試しください。';
-  } finally {
-    btn.disabled = false;
-  }
-});
-document.getElementById('nameform-gate-logout-btn').addEventListener('click', () => {
-  clearAuth();
-  showGate();
-});
-
 // ---- 初回だけ表示する、機能紹介(オンボーディング) ----
 const ONBOARDING_KEY = 'chonaikai_onboarding_seen_v1';
 const onboardingSteps = [
@@ -915,17 +803,23 @@ document.getElementById('onboarding-back-btn').addEventListener('click', () => {
 });
 document.getElementById('onboarding-skip').addEventListener('click', closeOnboarding);
 
-async function tryAutoLogin() {
+// 保存してあるログイン情報で入り直す。ログイン画面を一瞬見せてしまわないよう、結果が出るまでは「確認しています」だけを出す。
+// 設定・景品リストの読み込み(pubPromise)と同時に進めるので、待ち時間は短くなる。
+async function tryAutoLogin(pubPromise) {
   const stored = loadAuth();
-  if (!stored) { showGate(); return; }
+  if (!stored) { await pubPromise; showGate(); return; }
+  let res = null, failed = false;
   try {
-    const res = await withRetry_(() => apiPost({ action: 'login', email: stored.email, password: stored.password }));
-    if (res.ok) { auth = { email: stored.email, password: stored.password, number: res.number }; applyMemberData_(res); }
-    else { clearAuth(); showGate(); }
-  } catch (e) {
+    res = await withRetry_(() => apiPost({ action: 'login', email: stored.email, password: stored.password }));
+  } catch (e) { failed = true; }
+  await pubPromise;
+  if (failed) {
     // 通信に失敗した場合は、いったんログイン済み扱いで表示だけしておく
-    auth = stored; showApp();
+    auth = stored; showApp(); return;
   }
+  if (res.ok) { auth = { email: stored.email, password: stored.password, number: res.number }; applyMemberData_(res); }
+  else if (res.error === 'too_many_attempts') { showGate(); } // 一時的な制限なので、保存した情報は消さない
+  else { clearAuth(); showGate(); }
 }
 
 document.getElementById('login-btn').addEventListener('click', async () => {
@@ -1144,10 +1038,6 @@ document.getElementById('settings-reset-confirm-btn').addEventListener('click', 
 });
 
 // ---- 会員登録 ----
-function buildNameFormUrl(number) {
-  if (!nameFormUrl) return '';
-  return nameFormUrl.split('{CODE}').join(encodeURIComponent(number));
-}
 document.getElementById('register-btn').addEventListener('click', async () => {
   const email = document.getElementById('reg-email').value.trim();
   const p1 = document.getElementById('reg-password').value;
@@ -1166,14 +1056,9 @@ document.getElementById('register-btn').addEventListener('click', async () => {
       document.getElementById('reg-email').value = '';
       document.getElementById('reg-password').value = '';
       document.getElementById('reg-password2').value = '';
-      nameFormGateOpened = false;
-      if (nameFormRequired && buildNameFormUrl(res.number)) {
-        showNameFormGate();
-      } else {
-        showApp();
-        document.getElementById('earn-status').innerHTML =
-          '<div class="success-pill">' + successIcon() + '<span>登録が完了しました。ようこそ!</span></div>';
-      }
+      showApp();
+      document.getElementById('earn-status').innerHTML =
+        '<div class="success-pill">' + successIcon() + '<span>登録が完了しました。ようこそ!</span></div>';
     } else if (res.error === 'password_weak') {
       statusEl.innerHTML = '<p class="hint error">パスワードは英字と数字を両方含む6文字以上にしてください。</p>';
     } else if (res.error === 'email_taken') {
@@ -1409,9 +1294,15 @@ function switchTab(tab) {
 }
 
 (async function init() {
-  await loadPublicData();
+  const splash = document.getElementById('boot-splash');
+  if (loadAuth()) {
+    document.getElementById('gate-wrap').style.display = 'none';
+    splash.style.display = 'block';
+  }
+  const pubPromise = loadPublicData();
   handleIncomingQr();
-  await tryAutoLogin();
+  try { await tryAutoLogin(pubPromise); }
+  finally { splash.style.display = 'none'; }
 })();
 </script>
 </body>
